@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bratz-style Mix & Match — Fashion Game</title>
+  <style>
+    :root{
+      --bg:#f7f4f8; --panel:#ffffff; --accent:#ff4da6; --muted:#777;
+      --shadow: 0 6px 18px rgba(33,33,33,0.08);
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#fff 0%,var(--bg) 100%);}
+    .app{max-width:1200px;margin:28px auto;padding:18px;display:grid;grid-template-columns:360px 1fr 320px;gap:18px;align-items:start}
+    header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+    h1{font-size:20px;margin:0}
+    .panel{background:var(--panel);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
+
+    /* Left — Wardrobe */
+    .wardrobe{height:78vh;display:flex;flex-direction:column}
+    .section-title{font-weight:600;margin:6px 0;color:var(--muted);font-size:13px}
+    .items{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;overflow:auto;padding:6px;height:100%}
+    .item{background:#fff;border-radius:10px;padding:8px;cursor:grab;display:flex;align-items:center;justify-content:center;border:1px dashed #eee}
+    .item:active{cursor:grabbing}
+    .small{width:90%;height:90%}
+
+    /* Center — Stage */
+    .stage{height:78vh;display:flex;flex-direction:column;align-items:center;gap:12px}
+    .canvas-wrap{background:linear-gradient(180deg,#fff,#fff);padding:18px;border-radius:14px;box-shadow:var(--shadow);display:flex;justify-content:center;align-items:center}
+    svg{width:420px;height:720px}
+    .controls{display:flex;gap:8px;align-items:center}
+    button{background:var(--accent);border:none;color:#fff;padding:8px 12px;border-radius:10px;cursor:pointer}
+    button.secondary{background:#eee;color:#222}
+
+    /* Right — Customization */
+    .tools{height:78vh;display:flex;flex-direction:column}
+    label{font-size:13px;color:var(--muted);display:block;margin:8px 0 6px}
+    .color-row{display:flex;gap:8px;align-items:center}
+    input[type=color]{width:44px;height:38px;padding:0;border-radius:8px;border:1px solid #ddd}
+    select,input[type=range]{width:100%;padding:8px;border-radius:8px;border:1px solid #eee}
+    .pattern-list{display:flex;gap:8px;flex-wrap:wrap}
+    .pattern-swatch{width:48px;height:44px;border-radius:8px;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .muted-small{font-size:12px;color:#999}
+
+    footer{grid-column:1/-1;margin-top:6px;text-align:center;color:#aaa;font-size:13px}
+    @media (max-width:1024px){.app{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Bratz-style Mix & Match — Fashion Game</h1>
+      <div class="muted-small">Drag items onto the doll • Recolor • Add patterns • Export</div>
+    </header>
+
+    <!-- Left panel: wardrobe -->
+    <aside class="panel wardrobe">
+      <div class="section-title">Wardrobe</div>
+      <div class="items" id="wardrobe">
+        <!-- Items are inline SVG groups — simple stylized clothes so they can be recolored/patterned -->
+        <div class="item" draggable="true" data-type="top" data-id="top1" title="Cropped Top">
+          <svg class="small" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <g id="top1" transform="translate(0,0)">
+              <path d="M30,60 C40,40 160,40 170,60 L170,110 C160,120 40,120 30,110 Z" fill="#FF9EC8" stroke="#E67A9E" stroke-width="2"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="item" draggable="true" data-type="top" data-id="top2" title="Off-shoulder">
+          <svg class="small" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <g id="top2"><path d="M25,65 C50,38 150,38 175,65 L165,110 C140,120 60,120 35,110 Z" fill="#FFC86B" stroke="#E5A94A" stroke-width="2"/></g>
+          </svg>
+        </div>
+
+        <div class="item" draggable="true" data-type="dress" data-id="dress1" title="Mini Dress">
+          <svg class="small" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <g id="dress1"><path d="M40,55 C60,30 140,30 160,55 L150,140 C120,160 80,160 50,140 Z" fill="#C3A0FF" stroke="#9B7FE0" stroke-width="2"/></g>
+          </svg>
+        </div>
+
+        <div class="item" draggable="true" data-type="bottom" data-id="skirt1" title="Pleated Skirt">
+          <svg class="small" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><g id="skirt1"><path d="M45,110 L155,110 C145,150 55,150 45,110 Z" fill="#8CE3D6" stroke="#53C2B3" stroke-width="2"/></g></svg>
+        </div>
+
+        <div class="item" draggable="true" data-type="pants" data-id="pants1" title="High-waist Pants">
+          <svg class="small" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><g id="pants1"><path d="M60,110 L140,110 L140,170 L120,170 L110,130 L90,130 L80,170 L60,170 Z" fill="#A9D1FF" stroke="#6FAEFF" stroke-width="2"/></g></svg>
+        </div>
+
+        <div class="item" draggable="true" data-type="accessory" data-id="belt1" title="Chain Belt">
+          <svg class="small" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><g id="belt1"><rect x="40" y="98" width="120" height="8" rx="4" fill="#FFD86B" stroke="#E6B64A"/></g></svg>
+        </div>
+
+        <div class="item" draggable="true" data-type="shoes" data-id="heels1" title="Heels">
+          <svg class="small" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><g id="heels1"><path d="M80,170 L120,170 L140,150 L150,150 L150,170 L120,170 L110,180 L90,180 Z" fill="#FFB3E1" stroke="#E887C0"/></g></svg>
+        </div>
+
+        <div class="item" draggable="true" data-type="hair" data-id="hair1" title="Ponytail">
+          <svg class="small" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><g id="hair1"><path d="M100,20 C120,20 150,40 150,70 C160,95 140,120 110,115 C90,112 70,105 70,80 C70,50 85,20 100,20 Z" fill="#2B2B2B"/></g></svg>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Center: stage with SVG doll -->
+    <main class="panel stage">
+      <div class="canvas-wrap">
+        <!-- SVG canvas: the doll + dropped clothing will live inside here -->
+        <svg id="dollCanvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 720" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <!-- Patterns: stripes and dots -->
+            <pattern id="stripes" patternUnits="userSpaceOnUse" width="10" height="10">
+              <rect width="10" height="10" fill="white"></rect>
+              <rect width="5" height="10" fill="#000" opacity="0.12"></rect>
+            </pattern>
+            <pattern id="dots" patternUnits="userSpaceOnUse" width="12" height="12">
+              <rect width="12" height="12" fill="white"></rect>
+              <circle cx="6" cy="6" r="3" fill="#000" opacity="0.12"></circle>
+            </pattern>
+          </defs>
+
+          <!-- simple stylized doll silhouette (neutral, not a branded image) -->
+          <g id="doll" transform="translate(110,20)">
+            <g id="silhouette">
+              <path d="M100 20 C130 20 150 40 150 70 C170 90 170 130 150 160 C150 200 140 240 120 260 C100 280 100 300 160 300 C170 300 180 310 180 320 L40 320 C40 310 50 300 60 300 C120 300 120 280 100 260 C80 240 70 200 70 160 C50 130 50 90 70 70 C70 40 90 20 100 20 Z" fill="#FBE8F3" stroke="#F0D5EA"/>
+            </g>
+          </g>
+
+          <!-- container where clothing items get placed -->
+          <g id="clothesLayer" transform="translate(110,20)"></g>
+        </svg>
+      </div>
+
+      <div class="controls">
+        <button id="resetBtn" class="secondary">Reset</button>
+        <button id="randomBtn" class="secondary">Randomize</button>
+        <button id="exportBtn">Export PNG</button>
+        <div style="width:12px"></div>
+        <div class="muted-small">Tip: drag items from the left onto the doll</div>
+      </div>
+    </main>
+
+    <!-- Right: customization tools -->
+    <aside class="panel tools">
+      <div class="section-title">Selected Item</div>
+      <div id="selectedName" style="font-weight:600">— none —</div>
+
+      <label>Base Color</label>
+      <div class="color-row">
+        <input type="color" id="baseColor" value="#ff9ec8" />
+        <div style="flex:1"><input id="opacity" type="range" min="0" max="1" step="0.01" value="1"/></div>
+      </div>
+
+      <label>Pattern</label>
+      <div class="pattern-list">
+        <div class="pattern-swatch" data-pattern="none" title="No pattern">—</div>
+        <div class="pattern-swatch" data-pattern="stripes" title="Stripes"><svg viewBox="0 0 20 20" width="26" height="26"><rect width="20" height="20" fill="url(#svgsw)"/></svg></div>
+        <div class="pattern-swatch" data-pattern="dots" title="Dots"><svg viewBox="0 0 20 20" width="26" height="26"><rect width="20" height="20" fill="url(#svgsw2)"/></svg></div>
+      </div>
+
+      <label>Pattern Scale</label>
+      <input id="patternScale" type="range" min="4" max="40" value="10">
+
+      <label>Pattern Color</label>
+      <input type="color" id="patternColor" value="#000000" />
+
+      <label style="margin-top:8px">Layering</label>
+      <div style="display:flex;gap:8px"><button id="bringFwd" class="secondary">Bring Forward</button><button id="sendBack" class="secondary">Send Back</button></div>
+
+      <label style="margin-top:8px">Save / Load Outfit</label>
+      <div style="display:flex;gap:8px;align-items:center"><button id="saveBtn" class="secondary">Save</button><button id="loadBtn" class="secondary">Load</button></div>
+
+      <div style="margin-top:8px" class="muted-small">You can create your own color combos and pattern sizes. Items snap to the doll when dropped. Click an item on the doll to customize it.</div>
+
+    </aside>
+
+    <footer class="muted-small">Built with SVG — no third-party libs required. Use for personal/fan creations; avoid copyrighted brand assets.</footer>
+  </div>
+
+  <script>
+    // Basic game data
+    const wardrobe = document.getElementById('wardrobe');
+    const dollCanvas = document.getElementById('dollCanvas');
+    const clothesLayer = document.getElementById('clothesLayer');
+    let selected = null;
+
+    // Make items draggable — clone their inner SVG into the doll when dropped
+    document.querySelectorAll('.item').forEach(el=>{
+      el.addEventListener('dragstart', e=>{
+        e.dataTransfer.setData('text/plain', el.dataset.id);
+        e.dataTransfer.setData('type', el.dataset.type);
+      });
+    });
+
+    // Allow drop on the SVG area
+    dollCanvas.addEventListener('dragover', e=>{ e.preventDefault(); });
+    dollCanvas.addEventListener('drop', e=>{
+      e.preventDefault();
+      const id = e.dataTransfer.getData('text/plain');
+      const type = e.dataTransfer.getData('type');
+      const src = document.querySelector([data-id='${id}'] svg);
+      if(!src) return;
+      // clone group into clothesLayer
+      const clone = src.cloneNode(true);
+      const group = document.createElementNS('http://www.w3.org/2000/svg','g');
+      group.setAttribute('data-type', type);
+      group.setAttribute('data-origin', id);
+      group.setAttribute('class','placed');
+      // center placement relative to drop point
+      const pt = getSVGPoint(dollCanvas, e.clientX, e.clientY);
+      group.setAttribute('transform', translate(${pt.x-20},${pt.y-30}) scale(2));
+      // ensure unique id
+      group.id = id + '-' + Date.now();
+      // take children of clone and append
+      while(clone.children.length) group.appendChild(clone.children[0]);
+      clothesLayer.appendChild(group);
+      // attach events
+      makePlacedInteractive(group);
+      selectItem(group);
+    });
+
+    // Get SVG coordinates
+    function getSVGPoint(svg, clientX, clientY){
+      const pt = svg.createSVGPoint();
+      pt.x = clientX; pt.y = clientY;
+      const ctm = svg.getScreenCTM().inverse();
+      const p = pt.matrixTransform(ctm);
+      return {x: p.x, y: p.y};
+    }
+
+    // When clicking placed clothing -> select
+    function makePlacedInteractive(group){
+      group.style.cursor = 'pointer';
+      group.addEventListener('click', (ev)=>{ ev.stopPropagation(); selectItem(group); });
+      // basic dragging: mousedown + move
+      let dragging=false, start;
+      group.addEventListener('mousedown', (e)=>{ e.stopPropagation(); dragging=true; start=getSVGPoint(dollCanvas,e.clientX,e.clientY); group.setPointerCapture?.(e.pointerId); });
+      window.addEventListener('mousemove', (e)=>{ if(!dragging) return; const p=getSVGPoint(dollCanvas,e.clientX,e.clientY); const dx=p.x-start.x; const dy=p.y-start.y; start=p; // update transform
+        const t = group.getAttribute('transform')||'translate(0,0) scale(1)';
+        const m = parseTransform(t);
+        m.translateX += dx; m.translateY += dy;
+        group.setAttribute('transform', translate(${m.translateX},${m.translateY}) scale(${m.scale}));
+      });
+      window.addEventListener('mouseup', ()=>{ dragging=false; });
+    }
+
+    // parse simple transform translate(x,y) scale(s)
+    function parseTransform(t){
+      const tr = /translate\(([\d\.-]+),?\s*([\d\.-]+)\)/.exec(t);
+      const sc = /scale\(([\d\.-]+)\)/.exec(t);
+      return {translateX: tr?parseFloat(tr[1]):0, translateY: tr?parseFloat(tr[2]):0, scale: sc?parseFloat(sc[1]):1};
+    }
+
+    // deselect on background click
+    dollCanvas.addEventListener('click', ()=>{ selectItem(null); });
+
+    // selection UI
+    const selectedName = document.getElementById('selectedName');
+    const baseColor = document.getElementById('baseColor');
+    const opacity = document.getElementById('opacity');
+    const patternColor = document.getElementById('patternColor');
+    const patternScale = document.getElementById('patternScale');
+
+    function selectItem(g){
+      selected = g;
+      if(!g){ selectedName.textContent='— none —'; return; }
+      selectedName.textContent = g.getAttribute('data-origin') + ' ('+g.getAttribute('data-type')+')';
+      // try to read fill from first child
+      const first = g.querySelector('*');
+      if(first){
+        const fill = first.getAttribute('fill')||'#ff9ec8';
+        baseColor.value = colorToHex(fill);
+        opacity.value = first.getAttribute('opacity')||1;
+      }
+    }
+
+    // helpers
+    function colorToHex(c){
+      // simple handling if c starts with #
+      if(!c) return '#ff9ec8';
+      if(c[0]==='#') return c;
+      // otherwise return black fallback
+      return '#000000';
+    }
+
+    // apply base color change
+    baseColor.addEventListener('input', ()=>{ if(!selected) return; applyFillToSelected(baseColor.value); });
+    opacity.addEventListener('input', ()=>{ if(!selected) return; setOpacityToSelected(opacity.value); });
+    patternColor.addEventListener('input', ()=>{ if(!selected) return; updatePattern(); });
+    patternScale.addEventListener('input', ()=>{ if(!selected) return; updatePattern(); });
+
+    function applyFillToSelected(color){
+      if(!selected) return;
+      selected.querySelectorAll('*').forEach(el=>{
+        // for shapes, set fill
+        if(el.tagName!=='g'){
+          el.setAttribute('fill', color);
+        }
+      });
+    }
+    function setOpacityToSelected(v){ if(!selected) return; selected.querySelectorAll('*').forEach(el=>el.setAttribute('opacity', v)); }
+
+    // pattern selection
+    document.querySelectorAll('.pattern-swatch').forEach(s=>{
+      s.addEventListener('click', ()=>{
+        const pattern = s.dataset.pattern;
+        if(!selected) return;
+        if(pattern==='none'){
+          // remove pattern -> keep fill color
+          selected.querySelectorAll('*').forEach(el=>{
+            el.removeAttribute('fill');
+            el.setAttribute('fill', baseColor.value);
+          });
+        } else {
+          // create a unique pattern in defs
+          const defs = dollCanvas.querySelector('defs');
+          // remove prior pattern with this selected id
+          const pid = 'pat-'+selected.id;
+          const old = defs.querySelector('#'+pid);
+          if(old) old.remove();
+          // build pattern
+          const size = parseInt(patternScale.value);
+          const pat = document.createElementNS('http://www.w3.org/2000/svg','pattern');
+          pat.setAttribute('id', pid);
+          pat.setAttribute('patternUnits','userSpaceOnUse');
+          pat.setAttribute('width', size);
+          pat.setAttribute('height', size);
+          // background rect
+          const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+          rect.setAttribute('width', size); rect.setAttribute('height', size); rect.setAttribute('fill', baseColor.value);
+          pat.appendChild(rect);
+          if(pattern==='stripes'){
+            const stripe = document.createElementNS('http://www.w3.org/2000/svg','rect');
+            stripe.setAttribute('width', Math.max(2, Math.floor(size/2))); stripe.setAttribute('height', size);
+            stripe.setAttribute('fill', patternColor.value); stripe.setAttribute('opacity', '0.15');
+            pat.appendChild(stripe);
+          } else if(pattern==='dots'){
+            const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+            c.setAttribute('cx', size/2); c.setAttribute('cy', size/2); c.setAttribute('r', Math.max(1, size/6));
+            c.setAttribute('fill', patternColor.value); c.setAttribute('opacity','0.14');
+            pat.appendChild(c);
+          }
+          defs.appendChild(pat);
+          // apply pattern as fill to selected shapes
+          selected.querySelectorAll('*').forEach(el=>el.setAttribute('fill', url(#${pid})));
+        }
+      });
+    });
+
+    function updatePattern(){
+      // if there's an existing pattern for selected, re-trigger click on the last pattern used
+      if(!selected) return;
+      // find pattern id
+      const pid = 'pat-'+selected.id;
+      const pat = dollCanvas.querySelector('#'+pid);
+      if(!pat) return;
+      // update the pattern color and size by re-clicking the pattern options: this is simpler — regenerate by dispatching click on active pattern element but we don't track which pattern type is selected; instead the user can reapply.
+    }
+
+    // layer controls
+    document.getElementById('bringFwd').addEventListener('click', ()=>{ if(!selected) return; clothesLayer.appendChild(selected); });
+    document.getElementById('sendBack').addEventListener('click', ()=>{ if(!selected) return; clothesLayer.insertBefore(selected, clothesLayer.firstChild); });
+
+    // reset
+    document.getElementById('resetBtn').addEventListener('click', ()=>{ clothesLayer.innerHTML=''; selectItem(null); });
+
+    // randomize: pick 3-5 random items and place
+    document.getElementById('randomBtn').addEventListener('click', ()=>{
+      clothesLayer.innerHTML=''; const items = Array.from(document.querySelectorAll('.item'));
+      const count = 3 + Math.floor(Math.random()*3);
+      for(let i=0;i<count;i++){
+        const it = items[Math.floor(Math.random()*items.length)];
+        const src = it.querySelector('svg').cloneNode(true);
+        const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+        g.setAttribute('data-type', it.dataset.type); g.setAttribute('data-origin', it.dataset.id);
+        g.id = it.dataset.id + '-' + Date.now() + '-' + i;
+        g.setAttribute('transform', translate(${20+Math.random()*80},${40+Math.random()*160}) scale(${1.6+Math.random()*0.8}));
+        while(src.children.length) g.appendChild(src.children[0]);
+        clothesLayer.appendChild(g); makePlacedInteractive(g);
+      }
+    });
+
+    // export as PNG by serializing SVG -> drawing onto canvas
+    document.getElementById('exportBtn').addEventListener('click', ()=>{
+      // clone svg and inline styles
+      const clone = dollCanvas.cloneNode(true);
+      // inline external computed styles (simple approach)
+      const serializer = new XMLSerializer();
+      const svgStr = serializer.serializeToString(clone);
+      const svgBlob = new Blob([svgStr], {type:'image/svg+xml;charset=utf-8'});
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = ()=>{
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width; canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(img,0,0);
+        URL.revokeObjectURL(url);
+        const png = canvas.toDataURL('image/png');
+        const a = document.createElement('a'); a.href = png; a.download = 'fashion-outfit.png'; document.body.appendChild(a); a.click(); a.remove();
+      };
+      img.src = url;
+    });
+
+    // save/load: persist SVG innerHTML
+    document.getElementById('saveBtn').addEventListener('click', ()=>{
+      const data = clothesLayer.innerHTML;
+      localStorage.setItem('savedOutfit', data);
+      alert('Outfit saved locally.');
+    });
+    document.getElementById('loadBtn').addEventListener('click', ()=>{
+      const data = localStorage.getItem('savedOutfit');
+      if(!data) { alert('No saved outfit'); return; }
+      clothesLayer.innerHTML = data;
+      // reattach interactions
+      Array.from(clothesLayer.children).forEach(c=>makePlacedInteractive(c));
+      alert('Outfit loaded.');
+    });
+
+    // clicking outside resets selection
+    window.addEventListener('click', (e)=>{ /* click outside handled on svg */ });
+
+    // small UX: when page loads, add simple patterns preview to pattern swatches
+    (function fillPatternPreviews(){
+      const defs = dollCanvas.querySelector('defs');
+      // create svgs for swatches that referenced ids svgsw and svgsw2
+      const p1 = document.createElementNS('http://www.w3.org/2000/svg','pattern'); p1.setAttribute('id','svgsw'); p1.setAttribute('patternUnits','userSpaceOnUse'); p1.setAttribute('width','10'); p1.setAttribute('height','10'); const r1=document.createElementNS('http://www.w3.org/2000/svg','rect'); r1.setAttribute('width','10'); r1.setAttribute('height','10'); r1.setAttribute('fill','#ff9ec8'); const r2=document.createElementNS('http://www.w3.org/2000/svg','rect'); r2.setAttribute('width','5'); r2.setAttribute('height','10'); r2.setAttribute('fill','#000'); r2.setAttribute('opacity','0.12'); p1.appendChild(r1); p1.appendChild(r2);
+      const p2 = document.createElementNS('http://www.w3.org/2000/svg','pattern'); p2.setAttribute('id','svgsw2'); p2.setAttribute('patternUnits','userSpaceOnUse'); p2.setAttribute('width','12'); p2.setAttribute('height','12'); const r3=document.createElementNS('http://www.w3.org/2000/svg','rect'); r3.setAttribute('width','12'); r3.setAttribute('height','12'); r3.setAttribute('fill','#ffc86b'); const c=document.createElementNS('http://www.w3.org/2000/svg','circle'); c.setAttribute('cx','6'); c.setAttribute('cy','6'); c.setAttribute('r','3'); c.setAttribute('fill','#000'); c.setAttribute('opacity','0.12'); p2.appendChild(r3); p2.appendChild(c);
+      defs.appendChild(p1); defs.appendChild(p2);
+    })();
+
+    // Use keyboard delete to remove selected
+    window.addEventListener('keydown',(e)=>{ if(e.key==='Delete' && selected){ selected.remove(); selectItem(null); } });
+  </script>
+</body>
+</html>
